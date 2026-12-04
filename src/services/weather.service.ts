@@ -1,63 +1,5 @@
-import { BotContext } from "../types/bot-types";
-import type { WeatherResponse } from "../types/weather.types";
-
-const API_URL = "https://api.openweathermap.org/data/2.5/weather";
-const API_KEY = "7d006036dc95ca5fc0a7842d2f023670";
-
-export class WeatherService {
-  constructor(private readonly apiKey: string) {
-    if (!apiKey) {
-      throw new Error("OpenWeatherMap API key is required");
-    }
-  }
-
-  async getCurrentWeather(
-    city: string,
-    signal?: AbortSignal,
-  ): Promise<WeatherResponse> {
-    const params = new URLSearchParams({
-      q: city,
-      appid: this.apiKey,
-      units: "metric",
-      lang: "ru",
-    });
-
-    const response = await fetch(`${API_URL}?${params.toString()}`, { signal });
-
-    if (!response.ok) {
-      throw new Error(
-        `Weather API error: ${response.status} ${response.statusText}`,
-      );
-    }
-
-    return response.json() as Promise<WeatherResponse>;
-  }
-}
-
-type WeatherResponse = {
-  name: string;
-  weather: { description: string; icon: string }[];
-  main: {
-    temp: number;
-    feels_like: number;
-    pressure: number;
-    humidity: number;
-  };
-  visibility?: number;
-  wind: {
-    speed: number;
-    deg: number;
-  };
-  clouds: {
-    all: number;
-  };
-  dt: number;
-  sys: {
-    sunrise: number;
-    sunset: number;
-  };
-  timezone: number;
-};
+import "dotenv/config";
+import { type WeatherResponse } from "../types/weather.response";
 
 const windDirections = ["С", "СВ", "В", "ЮВ", "Ю", "ЮЗ", "З", "СЗ"];
 
@@ -101,4 +43,38 @@ export function formatWeather(data: WeatherResponse): string {
   ]
     .filter(Boolean)
     .join("\n");
+}
+
+// MARK: Weather Service
+export class WeatherService {
+  constructor(private readonly apiKey: string) {
+    if (!apiKey) {
+      throw new Error("OpenWeatherMap API key is required");
+    }
+  }
+
+  async getCurrentWeather(
+    city: string,
+    signal?: AbortSignal,
+  ): Promise<WeatherResponse> {
+    const params = new URLSearchParams({
+      q: city,
+      appid: this.apiKey,
+      units: "metric",
+      lang: "ru",
+    });
+
+    const response = await fetch(
+      `${process.env.WEATHER_API_URL}?${params.toString()}`,
+      { signal },
+    );
+
+    if (!response.ok) {
+      throw new Error(
+        `Weather API error: ${response.status} ${response.statusText}`,
+      );
+    }
+
+    return response.json() as Promise<WeatherResponse>;
+  }
 }
